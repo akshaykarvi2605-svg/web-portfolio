@@ -15,28 +15,43 @@ function readCart() {
     return Array.isArray(data) ? data.filter(x => x && Number.isInteger(x.id) && catalog[x.id] && ['A3','A4'].includes(x.size) && Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 99) : [];
   } catch { return []; }
 }
+function saveCart(cart, feedback) {
+  try {
+    if (cart.length) sessionStorage.setItem(key, JSON.stringify(cart));
+    else sessionStorage.removeItem(key);
+    return true;
+  } catch {
+    feedback.textContent = 'Your browser could not save this cart change. Allow site storage or try another browser.';
+    return false;
+  }
+}
 const product = document.querySelector('#product');
 if (product) product.onsubmit = e => {
   e.preventDefault();
   const cart = readCart(), id = Number(product.dataset.item), size = product.elements.size.value;
   const line = cart.find(x => x.id === id && x.size === size);
   if (line) line.qty = Math.min(99, line.qty + 1); else cart.push({id,size,qty:1});
-  sessionStorage.setItem(key, JSON.stringify(cart));
-  product.querySelector('output').textContent = catalog[id][0] + ' (' + size + ') in cart. Quantity: ' + (line?.qty || 1);
+  const feedback = product.querySelector('output');
+  if (!saveCart(cart, feedback)) return;
+  feedback.textContent = catalog[id][0] + ' (' + size + ') in cart. Quantity: ' + (line?.qty || 1);
 };
 const basket = document.querySelector('#basket');
 function drawCart() {
   const cart = readCart();
+  document.querySelector('#receipt').textContent = '';
   basket.replaceChildren();
   let total = 0;
-  for (const [index,line] of cart.entries()) {
+  for (const line of cart) {
     const [name, base] = catalog[line.id], amount = (base + (line.size === 'A3' ? 16 : 0)) * line.qty;
     total += amount;
     const row = document.createElement('p');
     row.textContent = name + ' · ' + line.size + ' × ' + line.qty + ' · $' + amount + ' ';
     const remove = document.createElement('button');
     remove.textContent = 'Remove'; remove.setAttribute('aria-label','Remove ' + name + ' ' + line.size);
-    remove.onclick = () => { cart.splice(index,1); sessionStorage.setItem(key, JSON.stringify(cart)); drawCart(); };
+    remove.onclick = () => {
+      const remaining = readCart().filter(item => item.id !== line.id || item.size !== line.size);
+      if (saveCart(remaining, document.querySelector('#receipt'))) drawCart();
+    };
     row.append(remove); basket.append(row);
   }
   const summary = document.createElement('h3');
@@ -48,6 +63,9 @@ if (basket) {
   drawCart(); window.addEventListener('pageshow',drawCart);
   document.querySelector('#order').onclick = () => {
     if (!readCart().length) return drawCart();
-    sessionStorage.removeItem(key);drawCart();document.querySelector('#receipt').textContent='Demo order complete. No charge or shipment was created.';
+    const receipt = document.querySelector('#receipt');
+    if (!saveCart([], receipt)) return;
+    drawCart();
+    receipt.textContent = 'Demo order complete. No charge or shipment was created.';
   };
 }
