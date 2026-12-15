@@ -30,8 +30,13 @@ if (product) product.onsubmit = e => {
   e.preventDefault();
   const cart = readCart(), id = Number(product.dataset.item), size = product.elements.size.value;
   const line = cart.find(x => x.id === id && x.size === size);
-  if (line) line.qty = Math.min(99, line.qty + 1); else cart.push({id,size,qty:1});
   const feedback = product.querySelector('output');
+  if (line?.qty === 99) {
+    feedback.textContent = 'The cart already contains the maximum of 99 for this print and size.';
+    return;
+  }
+  if (line) line.qty += 1;
+  else cart.push({id, size, qty: 1});
   if (!saveCart(cart, feedback)) return;
   feedback.textContent = catalog[id][0] + ' (' + size + ') in cart. Quantity: ' + (line?.qty || 1);
 };
@@ -50,7 +55,12 @@ function drawCart() {
     remove.textContent = 'Remove'; remove.setAttribute('aria-label','Remove ' + name + ' ' + line.size);
     remove.onclick = () => {
       const remaining = readCart().filter(item => item.id !== line.id || item.size !== line.size);
-      if (saveCart(remaining, document.querySelector('#receipt'))) drawCart();
+      if (!saveCart(remaining, document.querySelector('#receipt'))) return;
+      const index = cart.indexOf(line);
+      drawCart();
+      const buttons = basket.querySelectorAll('button');
+      const next = buttons[Math.min(index, buttons.length - 1)] || basket.querySelector('a');
+      next.focus();
     };
     row.append(remove); basket.append(row);
   }
@@ -67,5 +77,6 @@ if (basket) {
     if (!saveCart([], receipt)) return;
     drawCart();
     receipt.textContent = 'Demo order complete. No charge or shipment was created.';
+    basket.querySelector('a').focus();
   };
 }
