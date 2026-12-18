@@ -1,13 +1,21 @@
-const workshop = document.querySelector('#session');
-if (workshop) workshop.onsubmit = e => {
-  e.preventDefault();
-  workshop.querySelector('output').textContent = 'Sample reservation: one seat for ' + workshop.elements.slot.value + '. No booking was made.';
-};
-const enquiry = document.querySelector('#garden-brief');
-if (enquiry) enquiry.onsubmit = e => {
-  e.preventDefault();
-  enquiry.querySelector('output').textContent = 'Your sample brief: ' + enquiry.elements.service.value + '. Priority: ' + enquiry.elements.goal.value + '. No enquiry was sent.';
-};
+function setupPreview(form, describe) {
+  if (!form) return;
+  const output = form.querySelector('output');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    output.textContent = describe(form.elements);
+  });
+  form.addEventListener('change', () => {
+    if (output.textContent) output.textContent = describe(form.elements);
+  });
+}
+
+setupPreview(document.querySelector('#session'), ({ slot }) =>
+  'Sample reservation: one seat for ' + slot.value + '. No booking was made.'
+);
+setupPreview(document.querySelector('#garden-brief'), ({ service, goal }) =>
+  'Your sample brief: ' + service.value + '. Priority: ' + goal.value + '. No enquiry was sent.'
+);
 const catalog = [['Arc Study',32],['Leaf Lines',36],['Evening Signal',40]];
 const key = 'folio-demo-cart-v1';
 function readCart() {
